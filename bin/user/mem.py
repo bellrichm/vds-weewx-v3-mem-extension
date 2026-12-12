@@ -234,6 +234,7 @@ class MemoryMonitor(StdService):
             return
 
         self.max_age = weeutil.weeutil.to_int(d.get('max_age', 2592000))
+        self.max_delay = max(1, weeutil.weeutil.to_int(d.get('max_delay', 2)))
 
         # get the database parameters we need to function
         binding = d.get('data_binding', 'mem_binding')
@@ -261,9 +262,7 @@ class MemoryMonitor(StdService):
         """save data to database then prune old records as needed"""
         now = int(time.time() + 0.5)
         delta = now - event.record['dateTime']
-        # Allow an extra archive interval for delayed delivery; MQTTSubscribe,
-        # for example, delivers the record at the end of the interval.
-        if delta > event.record['interval'] * 60 * 2:
+        if delta > event.record['interval'] * 60 * self.max_delay:
             logdbg("Skipping record: time difference %s too big" % delta)
             return
         if self.last_ts is not None:
